@@ -4,6 +4,7 @@
 #include <iostream>
 #include <map>
 #include <string>
+#include <print>
 
 using namespace std;
 
@@ -97,8 +98,14 @@ static auto generate_update() -> string {
   }
 }
 
-auto main() -> int {
-  srand(time(nullptr));
+auto main(int argc, char** argv) -> int {
+  assert(argc == 1 or argc == 2);
+  int seed = time(nullptr);
+  if (argc == 2) {
+    seed = stoi(argv[1]);
+  }
+  
+  srand(seed);
 
   for (uint32_t update = 0; update < n_updates - 1; update++) {
     cout << generate_update() << '\n';
