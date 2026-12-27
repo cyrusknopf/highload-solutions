@@ -2,6 +2,7 @@
 #include <iostream>
 #include <map>
 #include <vector>
+#include <print>
 
 using namespace std;
 
@@ -21,18 +22,24 @@ struct book_t {
 };
 
 static string dump_book(const book_t &b) {
-  string out;
+  string out = "{\n";
 
   for (const auto &[p, l] : b.lvls_) {
-    out += format(" [ {} ] -> ( {} ) \n", p, l);
+    auto lvl = format("\t[ {} ] -> ( {} ) \n", p, l);
+    out += lvl;
   }
+  out += "};";
 
   return out;
 }
 
-inline void book_t::add(int price, int sz) { lvls_[price].emplace_back(sz); }
+inline void book_t::add(int price, int sz) {
+  // println("add {} @ {}", sz, price);
+  lvls_[price].emplace_back(sz);
+}
 
 inline void book_t::remove(int pos) {
+  // println("remove @ {}", pos);
   for (auto &[p, l] : lvls_) {
     int sz = l.size();
     if (sz == 0)
@@ -47,20 +54,23 @@ inline void book_t::remove(int pos) {
     advance(it, pos);
     assert(it != end(l));
     l.erase(it);
+    break;
   }
 }
 
 inline int book_t::buy(int quant) {
+  // println("buy {}", quant);
   int cost = 0;
   int remaining = quant;
 
   auto fill_level = [&](int price, level_t &orders) {
     auto it = begin(orders);
     while (it != end(orders)) {
-      int q = *it;
+      int& q = *it;
       int bought = min(remaining, q);
       cost += bought * price;
       remaining -= bought;
+      q -= bought;
       if (bought == q)
         it++;
       if (remaining == 0)
@@ -82,7 +92,6 @@ auto main() -> int {
   book_t book;
 
   for (int i = 0; i < n_updates; i++) {
-    // dump_book(book);
     char c;
     cin >> c;
     int x;
@@ -98,6 +107,8 @@ auto main() -> int {
       book.add(x, y);
     } else
       __builtin_unreachable();
+
+    // println("{}",dump_book(book));
   }
 
   cout << book.buy(1000) << '\n';

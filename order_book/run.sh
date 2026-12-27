@@ -13,4 +13,4 @@ echo "seed=$SEED"
 
 ./generator "$SEED" 1> /dev/shm/ob_input 2> /dev/shm/ob_ans
 time ./solution < /dev/shm/ob_input 1> /dev/shm/ob_reply
-diff /dev/shm/ob_reply /dev/shm/ob_ans | delta -s
+diff /dev/shm/ob_reply /dev/shm/ob_ans
