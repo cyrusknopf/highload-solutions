@@ -1,103 +1,76 @@
+#include <array>
 #include <cassert>
 #include <iostream>
-#include <map>
-#include <vector>
 #include <print>
+#include <unordered_map>
+#include <vector>
 
 using namespace std;
 
 static constexpr int n_updates = 1'000'000;
 
-// struct level_t {
-// int price_; // must be first member
-using level_t = vector<int>;
-// };
+static constexpr int price_max = 5'000;
+
+struct order_t {
+  int sz_;
+};
+
+using orders_t = vector<order_t>;
+
+using oid_idx_t = unordered_map<int , order_t*>;
 
 struct book_t {
   void add(int price, int sz);
   void remove(int pos);
   int buy(int quant);
 
-  map<int, level_t> lvls_;
+  array<orders_t, price_max> lvls_;
+
+  int cur_oid_ = 0;
 };
 
-static string dump_book(const book_t &b) {
-  string out = "{\n";
-
-  for (const auto &[p, l] : b.lvls_) {
-    auto lvl = format("\t[ {} ] -> ( {} ) \n", p, l);
-    out += lvl;
-  }
-  out += "};";
-
-  return out;
-}
-
 inline void book_t::add(int price, int sz) {
-  // println("add {} @ {}", sz, price);
-  lvls_[price].emplace_back(sz);
+  assert(price < price_max);
+
+  lvls_[price].push_back({sz});
 }
 
 inline void book_t::remove(int pos) {
-  // println("remove @ {}", pos);
-  for (auto it = begin(lvls_); it != end(lvls_); it++) {
-    auto &[p, l] = *it;
-
-    int sz = l.size();
-    if (sz == 0)
-      continue;
-
-    if (pos >= sz) {
-      pos -= sz;
+  for (orders_t& os : lvls_) {
+    if (os.empty()) {
       continue;
     }
 
-    auto vit = begin(l);
-    auto lvl_sz = l.size();
-    advance(vit, pos);
-    assert(vit != end(l));
-    l.erase(vit);
-    if (lvl_sz == 1) {
-      lvls_.erase(it);
+    if (pos >= os.size()) {
+      pos-=os.size();
+      continue;
     }
-    break;
+
+    if (os.size() > pos) {
+      auto it = begin(os) + pos;
+      os.erase(it);
+      break;
+    }
   }
 }
 
 inline int book_t::buy(int quant) {
-  // println("buy {}", quant);
-  int cost = 0;
-  int remaining = quant;
+  int cost =  0;
 
-  auto fill_level = [&](int price, level_t &orders) {
-    auto it = begin(orders);
-    while (it != end(orders)) {
-      int& q = *it;
-      int bought = min(remaining, q);
-      cost += bought * price;
-      remaining -= bought;
-      q -= bought;
-      if (bought == q)
-        it++;
-      if (remaining == 0)
-        break;
-    }
-    orders.erase(begin(orders), it);
-  };
+  for (int p = 0; p < lvls_.size(); p++) {
+    orders_t& os = lvls_[p];
+    if (os.empty()) continue;
 
-  auto it = begin(lvls_);
-  for (; it != end(lvls_);) {
-    auto& [price, level] = *it;
-    fill_level(price, level);
-    if (level.empty()) {
-      it = lvls_.erase(it);
-    } else {
-      it++;
+    auto it = begin(os);
+    for (; it != end(os);) {
+      int bought = min(quant, it->sz_);
+      cost += bought * p;
+      quant -= bought;
+      it->sz_ -= bought;
+      if (it->sz_ == 0) it = os.erase(it);
+      if (quant == 0) break;
     }
-    if (remaining == 0)
-      break;
   }
-
   return cost;
 }
 
