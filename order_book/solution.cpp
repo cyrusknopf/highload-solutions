@@ -40,7 +40,9 @@ inline void book_t::add(int price, int sz) {
 
 inline void book_t::remove(int pos) {
   // println("remove @ {}", pos);
-  for (auto &[p, l] : lvls_) {
+  for (auto it = begin(lvls_); it != end(lvls_); it++) {
+    auto &[p, l] = *it;
+
     int sz = l.size();
     if (sz == 0)
       continue;
@@ -50,10 +52,14 @@ inline void book_t::remove(int pos) {
       continue;
     }
 
-    auto it = begin(l);
-    advance(it, pos);
-    assert(it != end(l));
-    l.erase(it);
+    auto vit = begin(l);
+    auto lvl_sz = l.size();
+    advance(vit, pos);
+    assert(vit != end(l));
+    l.erase(vit);
+    if (lvl_sz == 1) {
+      lvls_.erase(it);
+    }
     break;
   }
 }
@@ -79,8 +85,15 @@ inline int book_t::buy(int quant) {
     orders.erase(begin(orders), it);
   };
 
-  for (auto &[price, level] : lvls_) {
+  auto it = begin(lvls_);
+  for (; it != end(lvls_);) {
+    auto& [price, level] = *it;
     fill_level(price, level);
+    if (level.empty()) {
+      it = lvls_.erase(it);
+    } else {
+      it++;
+    }
     if (remaining == 0)
       break;
   }
